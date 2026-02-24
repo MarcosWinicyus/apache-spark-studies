@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  spark-master:
+    image: apache/spark:latest
+    container_name: spark-master-fat
+    hostname: spark-master-fat
+    user: root
+    environment:
+      - SPARK_MODE=master
+      - SPARK_NO_DAEMONIZE=true
+      - SPARK_HISTORY_OPTS=-Dspark.history.fs.logDirectory=file:///opt/spark/events
+    ports:
+      - '8081:8080'
+      - '7078:7077'
+      - '4041:4040' # Live Driver UI
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    volumes:
+      - ./:/opt/spark/work-dir
+      - spark-events:/opt/spark/events
+    networks:
+      - spark-fat-net
+
+  spark-worker-fat:
+    image: apache/spark:latest
+    container_name: spark-worker-fat
+    user: root
+    environment:
+      - SPARK_MODE=worker
+      - SPARK_MASTER_URL=spark://spark-master-fat:7077
+      - SPARK_WORKER_MEMORY=3G
+      - SPARK_WORKER_CORES=4
+      - SPARK_NO_DAEMONIZE=true
+    links:
+      - spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master-fat:7077
+    volumes:
+      - ./:/opt/spark/work-dir
+      - spark-events:/opt/spark/events
+    networks:
+      - spark-fat-net
+
+  spark-history-server:
+    image: apache/spark:latest
+    container_name: spark-history-server-fat
+    user: root
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+      - SPARK_HISTORY_OPTS=-Dspark.history.fs.logDirectory=file:///opt/spark/events
+    ports:
+      - '18081:18080'
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.history.HistoryServer
+    volumes:
+      - ./:/opt/spark/work-dir
+      - spark-events:/opt/spark/events
+    networks:
+      - spark-fat-net
+
+volumes:
+  spark-events:
+
+
+networks:
+  spark-fat-net:
+    driver: bridge

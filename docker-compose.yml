@@ -1,0 +1,58 @@
+services:
+  spark-master:
+    image: apache/spark:latest
+    container_name: spark-master
+    hostname: spark-master
+    user: root
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+      - SPARK_HISTORY_OPTS=-Dspark.history.fs.logDirectory=file:///opt/spark/events
+    ports:
+      - '8080:8080'
+      - '7077:7077'
+      - '4040:4040'
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    volumes:
+      - ./:/opt/spark/work-dir
+      - spark-events:/opt/spark/events
+    networks:
+      - spark-network
+
+  spark-worker:
+    image: apache/spark:latest
+    container_name: spark-worker
+    user: root
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_MEMORY=2g
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    volumes:
+      - ./:/opt/spark/work-dir
+      - spark-events:/opt/spark/events
+    networks:
+      - spark-network
+
+  spark-history-server:
+    image: apache/spark:latest
+    container_name: spark-history-server
+    user: root
+    environment:
+      - SPARK_NO_DAEMONIZE=true
+      - SPARK_HISTORY_OPTS=-Dspark.history.fs.logDirectory=file:///opt/spark/events
+    ports:
+      - '18080:18080'
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.history.HistoryServer
+    volumes:
+      - ./:/opt/spark/work-dir
+      - spark-events:/opt/spark/events
+    networks:
+      - spark-network
+
+volumes:
+  spark-events:
+
+
+networks:
+  spark-network:
+    driver: bridge

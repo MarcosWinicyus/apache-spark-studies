@@ -1,0 +1,25 @@
+# Spark & Derby Logs
+derby.log
+metastore_db/
+spark-events/
+events/
+
+# Data & Outputs
+data/financial/
+data/outputs/
+data/spark-warehouse/
+*.parquet/
+*.csv/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# System & IDE
+.DS_Store
+.idea/
+.vscode/
+
+# Brain/Agent Artifacts (optional, depending on preference)
+.gemini/
